@@ -1,0 +1,21 @@
+server:
+  port: ${PORT:8081}
+
+spring:
+  application:
+    name: demo-node-service
+
+node:
+  name: ${NODE_NAME:Demo Node}
+  url: ${NODE_URL:http://localhost:8081}
+  environment: ${NODE_ENV:dev}
+  location: ${NODE_LOC:local}
+  group: ${NODE_GROUP:Demo}
+
+monitor:
+  url: ${MONITOR_URL:http://localhost:8080}
+
+logging:
+  level:
+    root: INFO
+    com.cluster.demo: INFO

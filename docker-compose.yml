@@ -1,0 +1,95 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: monitor-postgres
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: monitor_db
+      POSTGRES_USER: monitor_user
+      POSTGRES_PASSWORD: monitor_pass
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U monitor_user -d monitor_db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  monitoring-service:
+    build:
+      context: .
+      dockerfile: monitoring-service/Dockerfile
+    container_name: monitoring-service
+    ports:
+      - "8089:8080"
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=monitor_db
+      - DB_USER=monitor_user
+      - DB_PASSWORD=monitor_pass
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: on-failure
+
+  node-payment-service:
+    build:
+      context: .
+      dockerfile: demo-node-service/Dockerfile
+    container_name: node-payment-service
+    ports:
+      - "8081:8081"
+    environment:
+      - PORT=8081
+      - NODE_NAME=Payment Service
+      - NODE_URL=http://node-payment-service:8081
+      - NODE_ENV=production
+      - NODE_LOC=US-East
+      - NODE_GROUP=Transactions
+      - MONITOR_URL=http://monitoring-service:8080
+    depends_on:
+      - monitoring-service
+    restart: on-failure
+
+  node-user-service:
+    build:
+      context: .
+      dockerfile: demo-node-service/Dockerfile
+    container_name: node-user-service
+    ports:
+      - "8082:8082"
+    environment:
+      - PORT=8082
+      - NODE_NAME=User Authentication Service
+      - NODE_URL=http://node-user-service:8082
+      - NODE_ENV=production
+      - NODE_LOC=EU-West
+      - NODE_GROUP=Security
+      - MONITOR_URL=http://monitoring-service:8080
+    depends_on:
+      - monitoring-service
+    restart: on-failure
+
+  node-order-service:
+    build:
+      context: .
+      dockerfile: demo-node-service/Dockerfile
+    container_name: node-order-service
+    ports:
+      - "8083:8083"
+    environment:
+      - PORT=8083
+      - NODE_NAME=Order Service
+      - NODE_URL=http://node-order-service:8083
+      - NODE_ENV=staging
+      - NODE_LOC=US-West
+      - NODE_GROUP=Transactions
+      - MONITOR_URL=http://monitoring-service:8080
+    depends_on:
+      - monitoring-service
+    restart: on-failure
+
+volumes:
+  pgdata:
